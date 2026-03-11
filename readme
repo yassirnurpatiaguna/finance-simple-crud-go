@@ -1,0 +1,76 @@
+env
+APP_PORT=3000
+
+DB_HOST=localhost
+DB_PORT=5433
+DB_USER=postgres
+DB_PASSWORD=
+DB_NAME=finance_db
+DB_SSLMODE=disable
+
+
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
+CREATE TABLE transactions (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    type VARCHAR(20) NOT NULL,
+    amount NUMERIC(12,2) NOT NULL,
+    description TEXT,
+    transaction_date DATE NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX idx_transactions_type
+ON transactions(type);
+
+CREATE INDEX idx_transactions_date
+ON transactions(transaction_date DESC);
+
+CREATE INDEX idx_transactions_created_at
+ON transactions(created_at DESC);
+
+go mod tidy
+
+go run main.go
+
+| Method | Endpoint                      | Fungsi     |
+| ------ | ----------------------------- | ---------- |
+| GET    | /transactions                 | list       |
+| GET    | /transactions?page=1&limit=10 | pagination |
+| GET    | /transactions?type=expense    | filter     |
+| POST   | /transactions                 | create     |
+| GET    | /transactions/{id}            | detail     |
+| PUT    | /transactions/{id}            | update     |
+| DELETE | /transactions/{id}            | delete     |
+| GET    | /transactions-summary         | summary    |
+
+curl --location 'http://localhost:3000/transactions' \
+--header 'Content-Type: application/json' \
+--data '{
+"type":"income",
+"amount":5000000,
+"description":"gaji mu",
+"transaction_date":"2026-03-01T00:00:00Z"
+}'
+
+curl --location 'http://localhost:3000/transactions' \
+--header 'Content-Type: application/json' \
+--data '{
+"type":"expense",
+"amount":120000,
+"description":"belanja bulanan",
+"transaction_date":"2026-03-05T00:00:00Z"
+}'
+
+curl --location 'http://localhost:3000/transactions'
+curl --location 'http://localhost:3000/transactions?page=1&limit=2'
+curl --location 'http://localhost:3000/transactions?type=income'
+curl --location 'http://localhost:3000/transactions/{id}'
+curl --location --request PUT 'http://localhost:3000/transactions/{id}' \
+--header 'Content-Type: application/json' \
+--data '{
+"amount":90000,
+"description":"updated transport"
+}'
+curl --location --request DELETE 'http://localhost:3000/transactions/{id}'
+curl --location 'http://localhost:3000/transactions-summary'
